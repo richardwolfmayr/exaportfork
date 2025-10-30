@@ -42,6 +42,9 @@ if (!$COURSE) {
 block_exaport_add_iconpack(true);
 
 // Include JS script.
+// add the alwaysnotifywhenshare setting to the JS config
+// $alwaysnotifywhenshare = get_config('block_exaport', 'alwaysnotifywhenshare');
+// $PAGE->requires->js_call_amd('block_exaport/views', 'initialise', [['alwaysnotifywhenshare' => $alwaysnotifywhenshare]]);
 $PAGE->requires->js_call_amd('block_exaport/views', 'initialise');
 // $config = ['paths' => ['block_exaport/popover' => $CFG->wwwroot.'/blocks/exaport/javascript/popover.min']];
 // $requirejs = 'require.config(' . json_encode($config) . ')';
@@ -64,7 +67,7 @@ if ($id) {
 
 if ($view && $action == 'userlist') {
     require_sesskey();
-
+    // this gets called in exaport.js by  $.getJSON(document.location.href, {action: 'userlist'} and returns the necessary data
     echo json_encode(exaport_get_shareable_courses_with_users_for_view($view->id));
     exit;
 }
@@ -85,7 +88,7 @@ if ($view && $action == 'grouplist') {
 }
 
 $returnurltolist = $CFG->wwwroot . '/blocks/exaport/views_list.php?courseid=' . $courseid;
-$returnurl = $CFG->wwwroot . '/blocks/exaport/views_mod.php?courseid=' . $courseid . '&id=' . $id .  '&action=edit';
+$returnurl = $CFG->wwwroot . '/blocks/exaport/views_mod.php?courseid=' . $courseid . '&id=' . $id . '&action=edit';
 
 // Delete item.
 if ($action == 'delete') {
@@ -153,7 +156,9 @@ class block_exaport_view_edit_form extends block_exaport_moodleform {
             $mform->addElement('hidden', 'name');
         }
 
-        switch ($this->_customdata['type']) {
+        $type = $this->_customdata['type'];
+
+        switch ($type) {
             case "title":
                 $mform->addElement('text', 'name', get_string("title", "block_exaport"), 'maxlength="255" size="60"');
                 $mform->setType('name', PARAM_TEXT);
@@ -266,18 +271,21 @@ class block_exaport_view_edit_form extends block_exaport_moodleform {
                 break;
         }
         if ($this->_customdata['view']) {
-            $this->add_action_buttons(false, get_string('savechanges'));
+            $this->add_action_buttons(false, get_string('saveViewButton', 'block_exaport'), $this->_customdata['view'], $type);
         } else {
-            $this->add_action_buttons(false, get_string('add'));
+            $this->add_action_buttons(false, get_string('add'), null, $type); // TODO: when creating a new view THIS should be run, right? It isn't...
         }
     }
 
-    public function add_action_buttons($cancel = true, $submitlabel = null) {
+    public function add_action_buttons($cancel = true, $submitlabel = null, $view = null, $type = null) {
         if (is_null($submitlabel)) {
-            $submitlabel = get_string('savechanges');
+            $submitlabel = get_string('saveViewButton', 'block_exaport');
         }
+        $submitandnotifylabel = get_string('saveAndNotifyButton', 'block_exaport');
+        $submitandsharelabel = get_string('saveViewShareSettingsButton', 'block_exaport');
         $mform =& $this->_form;
         if ($cancel) {
+            // TODO: when does this happen?
             // When two elements we need a group
             $buttonarray = array();
             $buttonarray[] = &$mform->createElement('submit', 'submitbutton', $submitlabel);
@@ -286,8 +294,17 @@ class block_exaport_view_edit_form extends block_exaport_moodleform {
             $mform->closeHeaderBefore('buttonar');
         } else {
             // No group needed
-            $mform->addElement('submit', 'submitbutton', $submitlabel, ['class' => 'btn btn-primary']);
-            $mform->closeHeaderBefore('submitbutton');
+            // check if there any sharing, if not: no notify button
+            if ((!empty($view) && exaport_is_any_notifying_enabled_for_view($view))) {
+                $mform->addElement('submit', 'submitandnotifybutton', $submitandnotifylabel, ['class' => 'btn btn-primary']);
+            }
+            if($type == 'share'){
+                $mform->addElement('submit', 'submitandsharebutton', $submitandsharelabel, ['class' => 'btn btn-primary']);
+                $mform->closeHeaderBefore('submitandsharebutton');
+            } else{
+                $mform->addElement('submit', 'submitbutton', $submitlabel, ['class' => 'btn btn-primary']);
+                $mform->closeHeaderBefore('submitbutton');
+            }
         }
     }
 
@@ -416,6 +433,13 @@ if ($editform->is_cancelled()) {
                 print_error('updateposterror', 'block_exaport', $returnurl);
             }
 
+            // Notification logic for "save and notify" button.
+            // Check if the submit and notify button was clicked
+            $clickedButton = optional_param('clicked_button', '', PARAM_RAW);
+            if ($clickedButton === 'submit_block_and_notify') {
+                exaport_send_notifications($dbview, $courseid);
+            }
+
             break;
 
         default:
@@ -507,6 +531,12 @@ if ($editform->is_cancelled()) {
 
             $message = block_exaport_get_string('view_saved');
 
+            // Notification logic for "save and notify" button.
+            // this checks if that button was clicked. It is null, if the submittbutton was clicked instead
+            if (optional_param('submitandnotifybutton', '', PARAM_RAW)) {
+                exaport_send_notifications($dbview, $courseid);
+            }
+
             break;
         case 'share':
             // Delete all shared users.
@@ -514,21 +544,24 @@ if ($editform->is_cancelled()) {
             // Add new shared users.
             if ($dbview->internaccess && !$dbview->shareall) {
                 $shareusers = \block_exaport\param::optional_array('shareusers', PARAM_INT);
+                $notifyusers = optional_param_array('notifyusers', array(), PARAM_INT);
 
                 foreach ($shareusers as $shareuser) {
                     $shareuser = clean_param($shareuser, PARAM_INT);
                     $shareitem = new stdClass();
                     $shareitem->viewid = $dbview->id;
                     $shareitem->userid = $shareuser;
+                    $shareitem->notify = in_array($shareuser, $notifyusers) ? 1 : 0;
                     $DB->insert_record("block_exaportviewshar", $shareitem);
                 }
                 // Message users, if they have shared.
-                $notifyusers = optional_param_array('notifyusers', array(), PARAM_RAW);
                 if (count($notifyusers) > 0) {
                     foreach ($notifyusers as $notifyuser) {
                         // Only notify if he also is shared.
-                        if (isset($shareusers[$notifyuser])) {
+                        // if (isset($shareusers[$notifyuser])) { returns false if array contains 3 and $notifyuser is string "3" !!!
+                        if (in_array((int)$notifyuser, $shareusers, true)) {
                             // Notify.
+                            /*
                             $notificationdata = new \core\message\message();
                             $notificationdata->component = 'block_exaport';
                             $notificationdata->name = 'sharing';
@@ -536,6 +569,7 @@ if ($editform->is_cancelled()) {
                             $notificationdata->userto = $DB->get_record('user', array('id' => $notifyuser));
                             // TODO: subject + message text.
                             $notificationdata->subject = get_string('i_shared', 'block_exaport');
+                            // TODO: courseid=1??? Doesn't seem to matter...
                             $notificationdata->fullmessage = $CFG->wwwroot . '/blocks/exaport/shared_view.php?courseid=1&' .
                                 'access=id/' . $USER->id . '-' . $dbview->id;
                             $notificationdata->fullmessageformat = FORMAT_PLAIN;
@@ -544,6 +578,18 @@ if ($editform->is_cancelled()) {
                             $notificationdata->notification = 1;
 
                             $mailresult = message_send($notificationdata);
+                            */
+                            $a = (object)[
+                                'sendername' => fullname($USER),
+                                'title' => $dbview->name,
+                            ];
+                            exaport_notify_single_user(
+                                $dbview->id,
+                                $notifyuser,
+                                'sharing',
+                                get_string('i_shared', 'block_exaport', $a),
+                                $courseid
+                            );
                         }
                     }
                 }
@@ -626,8 +672,20 @@ if ($editform->is_cancelled()) {
             // Save layout settings into DB
             $view->layout_settings = $customLayoutSettings_serialized;
             $DB->update_record('block_exaportview', $view);
+
+            // Notification logic for "save and notify" button.
+            // this checks if that button was clicked. It is null, if the submittbutton was clicked instead
+            if (optional_param('submitandnotifybutton', '', PARAM_RAW)) {
+                exaport_send_notifications($dbview, $courseid);
+            }
+
             break;
         default:
+            // Notification logic for "save and notify" button.
+            // this checks if that button was clicked. It is null, if the submittbutton was clicked instead
+            if (optional_param('submitandnotifybutton', '', PARAM_RAW)) {
+                exaport_send_notifications($dbview, $courseid); // TODO: what to send in this case
+            }
             break;
     }
 
@@ -765,7 +823,7 @@ $translations = array(
     'file', 'note', 'link',
     'internalaccess', 'externalaccess', 'internalaccessall', 'internalaccessusers', 'view_sharing_noaccess', 'sharejs',
     'notify', 'emailaccess',
-    'checkall',
+    'checkall', 'viewmustbesafed'
 );
 
 $translations = array_flip($translations);
@@ -1208,6 +1266,10 @@ data-modal-content-str=\'["create_view_content_help_text", "block_exaport"]\' hr
         echo '<div class="">';
         echo '<div style="padding: 18px 22px"><table class="table_share">';
 
+        // Output a hidden field with the config value alwaysnotifywhenshare
+        $alwaysnotifywhenshare = get_config('block_exaport', 'alwaysnotifywhenshare');
+        echo '<input type="hidden" id="alwaysnotifywhenshare" value="' . htmlspecialchars($alwaysnotifywhenshare) . '" />';
+
         if (block_exaport_externaccess_enabled() && has_capability('block/exaport:shareextern', context_system::instance())) {
 
             echo '<tr><td style="padding-right: 10px; width: 10px">';
@@ -1294,8 +1356,16 @@ data-modal-content-str=\'["create_view_content_help_text", "block_exaport"]\' hr
 }
 
 if ($type != 'title') {
-    echo '<div style="padding-top: 20px; text-align: center; clear: both;">';
-    echo $form['elements_by_name']['submitbutton']['html'];
+    echo '<div style="padding-top: 20px; text-align: center; clear: both;">';if( $type == 'share'){
+        echo '<span style="margin-right: 8px;">' . $form['elements_by_name']['submitandsharebutton']['html'] . '</span>';
+    } else{
+        echo '<span style="margin-right: 8px;">' . $form['elements_by_name']['submitbutton']['html'] . '</span>';
+    }
+    // check if the button submitandnotifybutton exists and should be shown
+    if ($type != 'share' && isset($form['elements_by_name']['submitandnotifybutton'])) {
+    // if ($type != 'share') {
+        echo '<span>' . $form['elements_by_name']['submitandnotifybutton']['html'] . '</span>';
+    }
     echo '</div>';
     echo '</div></form>';
 }
@@ -1303,7 +1373,7 @@ if ($type != 'title') {
 echo block_exaport_wrapperdivend();
 echo $OUTPUT->footer();
 
-function block_exaport_emailaccess_sendemails(&$view, $oldemails, $newemails, $hashesforemails) {
+function block_exaport_emailaccess_sendemails(&$view, $oldemails, $newemails, $hashesforemails, $updatedview = false) {
     global $CFG, $USER, $DB;
 
     $userfrom = $USER;
@@ -1315,13 +1385,20 @@ function block_exaport_emailaccess_sendemails(&$view, $oldemails, $newemails, $h
             if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $accessphrase = $hashesforemails[$email];
                 $url = $CFG->wwwroot . '/blocks/exaport/shared_view.php?access=email/' . $view->hash . '-' . $accessphrase;
-                $messagesubject = get_string("emailaccessmessagesubject", "block_exaport");
                 $a = new stdClass();
                 $a->url = $url;
                 $a->sendername = fullname($USER);
                 $a->viewname = $view->name;
-                $messagetext = get_string("emailaccessmessage", "block_exaport", $a);
-                $messagehtml = get_string("emailaccessmessageHTML", "block_exaport", $a);
+                if($updatedview){
+                    // Subject requires {$a->sendername} placeholder -> pass $a.
+                    $messagesubject = get_string("emailaccessmessagesubject_updatedview", "block_exaport", $a);
+                    $messagetext = get_string("emailaccessmessage_updatedview", "block_exaport", $a);
+                    $messagehtml = get_string("emailaccessmessageHTML_updatedview", "block_exaport", $a);
+                } else {
+                    $messagesubject = get_string("emailaccessmessagesubject", "block_exaport");
+                    $messagetext = get_string("emailaccessmessage", "block_exaport", $a);
+                    $messagehtml = get_string("emailaccessmessageHTML", "block_exaport", $a);
+                }
 
                 // Find user by email.
                 $userconditions = array('email' => $email);
@@ -1329,7 +1406,11 @@ function block_exaport_emailaccess_sendemails(&$view, $oldemails, $newemails, $h
                     // Send moodle message if the user exists.
                     $message = new \core\message\message();
                     $message->component = 'block_exaport';
-                    $message->name = 'sharing';
+                    if($updatedview){
+                        $message->name = 'viewupdated';
+                    } else{
+                        $message->name = 'sharing';
+                    }
                     $message->userfrom = $userfrom;
                     $message->userto = $touser;
                     $message->subject = $messagesubject;

@@ -17,6 +17,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+use block_exaport\globals as g;
 use core_privacy\local\request\transform;
 
 require_once($CFG->libdir . '/filelib.php');
@@ -31,8 +32,6 @@ if (block_exaport_check_competence_interaction()) {
 }
 
 require_once(__DIR__ . '/common.php');
-
-use block_exaport\globals as g;
 
 require_once(__DIR__ . '/lib.exaport.php');
 require_once(__DIR__ . '/sharelib.php');
@@ -426,7 +425,7 @@ function block_exaport_print_header($itemidentifier, $subitemidentifier = null) 
                     '&type=layout&action=edit'), get_string("viewlayout", "block_exaport"), '', true);
             $tabs['views']->subtree[] = new tabobject('content',
                 s($CFG->wwwroot . '/blocks/exaport/views_mod.php?courseid=' . $COURSE->id . '&id=' . $id . '&sesskey=' . sesskey() .
-                    '&action=edit'), get_string("viewcontent", "block_exaport"), '', true);
+                    '&type=content&action=edit'), get_string("viewcontent", "block_exaport"), '', true);
             if (has_capability('block/exaport:shareextern', context_system::instance()) ||
                 has_capability('block/exaport:shareintern', context_system::instance())
             ) {
@@ -1105,7 +1104,7 @@ function fill_view_with_artefacts($viewid, $existingartefacts = '') {
  * @return nothing
  */
 function block_exaport_share_view_to_teachers($viewid) {
-    global $DB;
+    global $DB, $COURSE, $USER;
     if ($viewid > 0) {
         $allteachers = block_exaport_get_course_teachers();
         $allsharedusers = block_exaport_get_shared_users($viewid);
@@ -1120,6 +1119,7 @@ function block_exaport_share_view_to_teachers($viewid) {
         if (!$view->externcomment) {
             $view->externcomment = 0;
         };
+        $alwaysnotifywhenshare = get_config('block_exaport', 'alwaysnotifywhenshare');
         $DB->update_record('block_exaportview', $view);
         // Add all teachers to shared users (if it is not there yet).
         if ((count($allteachers) > 0) && (count($diff) > 0)) {
@@ -1129,8 +1129,23 @@ function block_exaport_share_view_to_teachers($viewid) {
                     $shareitem = new stdClass();
                     $shareitem->viewid = $view->id;
                     $shareitem->userid = $userid;
+                    if ($alwaysnotifywhenshare) {
+                        $shareitem->notify = 1;
+                    } else {
+                        $shareitem->notify = 0;
+                    }
                     $DB->insert_record("block_exaportviewshar", $shareitem);
                 };
+                // if the setting alwaysnotifywhenshare is enabled, send notification to all teachers
+                if ($alwaysnotifywhenshare) {
+                    $a = (object)[
+                        'sendername' => fullname($USER),
+                        'title' => $view->name,
+                    ];
+                    $subject = get_string('i_shared', 'block_exaport', $a);
+                    $name = 'sharing';
+                    exaport_notify_single_user($viewid, $userid, $name, $subject, $COURSE->id); // TODO courseid is fine like this?
+                }
             };
         };
     };
@@ -1211,7 +1226,7 @@ function block_exaport_get_view_blocks($view) {
             // Nothing to do here
         } else {
             $block->print_text = file_rewrite_pluginfile_urls($block->text, 'draftfile.php',
-                context_user::instance($USER->id)->id, 'user', 'draft', $view->draft_itemid);
+                context_user::instance($USER->id)->id, 'user', 'draft', (@$view->draft_itemid ?: 0));
             $block->itemid = null;
         }
 
@@ -2089,7 +2104,6 @@ function block_exaport_user_categories_into_tree($userid, $with_artifacts = fals
         $cat_tree = block_exaport_get_all_categories_for_user($userid); // start with ALL categories
         $return_tree = block_exaport_get_root_category();
         $return_tree->subcategories = block_exaport_user_categories_into_tree($userid, $cat_tree, 0);
-         //file_put_contents('D://222.222', print_r($cat_tree, true));
     } else {
         # Traverse the tree and search for direct children of the root
         foreach ($cat_tree as $cat_id => $category) {
@@ -2541,4 +2555,20 @@ function block_exaport_used_layout() {
 
     //    return @$CFG->block_exaport_used_layout ?: 'clean_old';
     return @$CFG->block_exaport_used_layout ?: 'moodle_bootstrap';
+}
+
+/**
+ * returns only MY views
+ * @return array
+ * @throws dml_exception
+ */
+function block_exaport_get_my_views() {
+    global $DB, $USER;
+    $query = 'SELECT *
+            FROM {block_exaportview}
+            WHERE userid = ?
+            ORDER BY name, timemodified';
+    $views = $DB->get_records_sql($query, array($USER->id));
+
+    return $views;
 }

@@ -383,17 +383,35 @@ return [
         'Input an email address per line<br />Each email will receive a unique link with access to this view. Deleting the email will remove access to this view.',
     ],
     'emailaccessmessagesubject' => [
-        'Eine View wurde mit dir geteilt',
+        'Ein ePortfolio wurde mit dir geteilt',
         'New shared View for you',
     ],
     'emailaccessmessage' => [
-        'Hallo! {$a->sendername} hat eine die View "{$a->viewname}" mit dir geteilt. Sie kann hier abgerufen werden: {$a->url}',
+        'Hallo! {$a->sendername} hat das ePortfolio "{$a->viewname}" mit dir geteilt. Es kann hier abgerufen werden: {$a->url}',
         'Hello! {$a->sendername} has shared the view "{$a->viewname}" for you. You can view it here: {$a->url}',
     ],
     'emailaccessmessageHTML' => [
-        'Hallo!<br />{$a->sendername} hat eine die View "{$a->viewname}" mit dir geteilt.<br />Sie ist kann <a href="{$a->url}">hier</a> aberufen werden',
+        'Hallo!<br />{$a->sendername} hat das ePortfolio "{$a->viewname}" mit dir geteilt.<br />Sie ist kann <a href="{$a->url}">hier</a> aberufen werden',
         'Hello!<br />{$a->sendername} has shared the view "{$a->viewname}" for you.<br />You can view it <a href="{$a->url}">here</a>.',
     ],
+
+    // 'emailaccessmessagesubject_updatedview' => [
+    //     'Ich habe ein Eportfolio aktualisiert, welches ich mit Ihnen geteilt habe',
+    //     'I updated an eportfolio view I shared with you',
+    // ],
+    'emailaccessmessagesubject_updatedview' => [
+        '{$a->sendername} hat Änderungen an einem E-Portfolio vorgenommen, das mit Ihnen geteilt ist.',
+        '{$a->sendername} made changes to an e-portfolio view shared with you.',
+    ],
+    'emailaccessmessage_updatedview' => [
+        'Hallo! {$a->sendername} hat das ePortfolio "{$a->viewname}", welches er mit dir geteilt hat, aktualisiert. Es kann hier abgerufen werden: {$a->url}',
+        'Hello! {$a->sendername} has updated the view "{$a->viewname}" they shared with you. You can view it here: {$a->url}',
+    ],
+    'emailaccessmessageHTML_updatedview' => [
+        'Hallo!<br />{$a->sendername} hat das ePortfolio "{$a->viewname}", welches er mit dir geteilt hat, aktualisiert.<br />Sie ist kann <a href="{$a->url}">hier</a> aberufen werden',
+        'Hello!<br />{$a->sendername} has updated the view "{$a->viewname}" they shared with you.<br />You can view it <a href="{$a->url}">here</a>.',
+    ],
+
     'showallusers' => [
         'Zeige Benutzer aller meiner Kurse',
         'Show users of all my courses',
@@ -1200,6 +1218,18 @@ return [
         'Speichern',
         'Save',
     ],
+    'saveViewShareSettingsButton' => [
+        'Portfolio teilen',
+        'Share',
+    ],
+    'saveViewButton' => [
+        'Portfolio speichern',
+        'Save view',
+    ],
+    'saveAndNotifyButton' => [
+        'Portfolio speichern und Benachrichtigungen senden',
+        'Save view and send notifications',
+    ],
     'cancelButton' => [
         'Abbrechen',
         'Cancel',
@@ -1259,6 +1289,10 @@ return [
     'sharejs' => [
         'teilen',
         'share',
+    ],
+    'viewmustbesafed' => [
+        'Vorausgewählt auf Grund globaler Einstellungen. Das Portfolio muss gespeichert werden, bevor diese Benachrichtigen-Einstellung wirksam wird',
+        'Preselected due to global settings. The view must be saved before this notify-setting will take effect',
     ],
     'mediacontent' => [
         'URL oder eingebetteter Code*',
@@ -2106,10 +2140,23 @@ return [
         'Sharing notifications',
     ],
 
+    'messageprovider:viewupdated' => [
+        'Nachricht, wenn ein Benutzer seine geteilte View aktualisiert',
+        'Updated view notifications',
+    ],
+
     // === Not Used Anymore.
+    // 'i_shared' => [
+    //     'Ich habe ein Eportfolio mit Ihnen geteilt',
+    //     'I shared an eportfolio view with you',
+    // ],
     'i_shared' => [
-        'Ich habe eine View mit Ihnen geteilt',
-        'I shared an eportfolio view with you',
+        '{$a->sendername} hat die ePortfolio Ansicht {$a->title} mit Ihnen geteilt',
+        '{$a->sendername} shared the e-portfolio view {$a->title} with you',
+    ],
+    'i_updated' => [
+        '{$a->sendername} hat Änderungen an dem E-Portfolio {$a->title} vorgenommen, welches mit Ihnen geteilt ist.',
+        '{$a->sendername} made changes to the e-portfolio view {$a->title} shared with you.',
     ],
     'addstdcat' => [
         'Standardkategorien importieren',
@@ -2766,60 +2813,46 @@ return [
         'Why ePortfolio',
     ],
     'whyEportfolio_description' => [
-        '<h4>Lass deine harte Arbeit nicht verschwinden: Erstelle dein digitales Portfolio</h4>
-				<br>
-				<p>Stell dir vor, all die Mühe, die du in Aufgaben, Präsentationen und Projekte steckst. Hast du jemals das Gefühl, dass es nach der Abgabe einfach in einer Schublade verschwindet?</p>
-				<p>Aber hier ist die gute Nachricht: Diese Projekte sind <strong>Beweise für deine Fähigkeiten und dein Wissen</strong>, und du kannst sie nutzen, um potenzielle Arbeitgeber oder Kunden zu beeindrucken!</p>
-				<p><strong>Erstelle dein digitales Portfolio</strong> und präsentiere deine besten Arbeiten, von Präsentationen, Aufgaben und Projekten bis hin zu Videos. Es ist einfacher, als du denkst!</p>
-				<br>
-				<h4>Was ist ein ePortfolio?</h4>
-				<br>
-				<p>Ein <strong>ePortfolio</strong> (elektronisches Portfolio) ist eine <strong>digitale Sammlung</strong>, die deine <strong>Fähigkeiten, dein Wissen und deine Erfahrungen</strong> präsentiert.
-					Während dein Lebenslauf sich auf deine Ausbildung und Berufserfahrung konzentriert, geht dein ePortfolio darüber hinaus und bietet <strong>Beweise und Kontext</strong> für deine Fähigkeiten.
-					Es ermöglicht dir, Arbeitsproben zu zeigen und dein <strong>Talent schnell und effektiv zu demonstrieren</strong>.
-					Letztendlich ist dein ePortfolio ein mächtiges Werkzeug, um deine <strong>Qualifikationen hervorzuheben</strong> und dich abzuheben.
-				</p>
-				<p><strong>Denke daran, dass verschiedene Rollen unterschiedliche Arten von ePortfolios erfordern können.</strong>
-					Einige Schlüsselelemente bleiben jedoch konstant.
-					Mit <strong>Exabis ePortfolio</strong> kannst du <strong>mehrere Ansichten erstellen</strong>, die auf bestimmte Positionen, Jobchancen oder andere Zwecke zugeschnitten sind.
-				</p>
-				<br>
-				<h4>Wie erstelle ich mein ePortfolio?</h4>
-				<br>
-				<ol>
-					<li><strong>Sammle deine Arbeiten</strong>: Beginne damit, alle deine Projekte, Präsentationen und Aufgaben zu überprüfen.</li>
-					<li><strong>Wähle deine besten Arbeiten aus</strong>: Wähle die Stücke aus, die deine stärksten Fähigkeiten zeigen und die positives Feedback erhalten haben.</li>
-					<li><strong>Reflektiere und beschreibe</strong>: Überlege, welche Fähigkeiten und Kompetenzen jedes Stück demonstriert. Schreibe eine kurze Beschreibung, um Kontext zu bieten.</li>
-					<li><strong>Erstelle und iteriere</strong>: Scheue dich nicht davor, zu experimentieren und dein ePortfolio im Laufe der Zeit zu verfeinern, während du lernst und wächst.</li>
-				</ol>
-				<p><strong>Exabis ePortfolio</strong> kann dich durch jeden Schritt führen und den Prozess der Erstellung deines ePortfolios reibungslos und effizient gestalten.</p>',
-        '   <h4>Don\'t Let Your Hard Work Disappear: Build Your Digital Portfolio</h4>
+        '<h4>Machen Sie Arbeit sichtbar: Ihr digitales Portfolio</h4>
+            <br>
+            <p>Sie investieren viel Zeit und Energie in Aufgaben, Projekte oder Weiterbildungen. Oft verschwinden diese Ergebnisse jedoch nach der Abgabe oder dem Kursende in der Schublade, dabei spiegeln sie Ihr Können, Ihre Kreativität und Ihr Wissen wider.</p>
+            <p>Mit einem <strong>ePortfolio</strong> haben Sie die Möglichkeit, Ihre Arbeiten, erworbenen Kompetenzen und Lernfortschritte sichtbar zu machen. So entsteht eine Sammlung, die Sie nicht nur für sich selbst dokumentieren, sondern auch mit Lehrenden, Institutionen oder potenziellen Arbeitgeber:innen teilen können.</p>
+            <p>Von Präsentationen über Projektberichte bis hin zu Videos oder Zertifikaten – Ihr Portfolio macht Leistungen greifbar. Auch Microcredentials können integriert werden und unterstreichen Ihre Erfolge in Aus- und Weiterbildung.</p>
+            <br>
+            <h4>Was ist ein ePortfolio?</h4>
+            <br>
+            <p>Ein ePortfolio ist mehr als nur ein digitaler Lebenslauf. Es ist eine persönliche Sammlung Ihrer Arbeiten, die Ihre Fähigkeiten und Erfahrungen lebendig darstellt. Anders als ein klassischer CV bietet es echte Nachweise: Arbeitsproben, Reflexionen und den Kontext, in dem Sie Ihre Kompetenzen erworben haben.</p>
+            <p>Mit Exabis ePortfolio können Sie mehrere Ansichten erstellen, passgenau für bestimmte Bewerbungen, Jobchancen oder Präsentationen. So zeigen Sie immer das, was für die jeweilige Situation am wichtigsten ist.</p>
+            <br>
+            <h4>Wie erstellst du dein ePortfolio?</h4>
+            <br>
+            <ol>
+                <li><strong>Sammeln:</strong> Tragen Sie Ihre Arbeiten zusammen, seien es Aufgaben, Präsentationen, Projekte, Videos oder Ähnliches.</li>
+                <li><strong>Auswählen:</strong> Entscheiden Sie sich für Ihre besten Arbeiten, die Ihre Stärken am deutlichsten zeigen.</li>
+                <li><strong>Reflektieren:</strong> Ergänzen Sie kurze Beschreibungen, die Ihre Kompetenzen verdeutlichen und den Kontext erklären.</li>
+                <li><strong>Gestalten:</strong> Bauen Sie ein Portfolio Schritt für Schritt auf und entwickeln Sie es laufend weiter.</li>
+            </ol>
+            <p>Mit Exabis ePortfolio geht das unkompliziert, flexibel und effizient. Sie haben jederzeit die Kontrolle darüber, wie Sie sich und Ihr Können präsentieren und machen sichtbar, was Sie einzigartig macht.</p>',
+        '   <h4>Make Your Work Visible: Your Digital Portfolio</h4>
                 <br>
-                <p>Imagine all the effort you put into assignments, presentations, and projects. Do you ever feel like it just gets buried in a drawer after it\'s submitted?</p>
-                <p>But here\'s the good news: those projects are <strong>proof of your skills and knowledge</strong>, and you can use them to impress potential employers or clients!</p>
-                <p><strong>Build your digital portfolio</strong> and showcase your best work, from presentations, assignments, and projects to videos. It\'s easier than you think!</p>
+                <p>You invest a lot of time and energy in tasks, projects, or further training. However, these results often disappear after submission or the end of the course, even though they reflect your skills, creativity, and knowledge.</p>
+                <p>An ePortfolio gives you the opportunity to showcase your work, acquired skills, and learning progress. This creates a collection that you can not only document for yourself, but also share with teachers, institutions, or potential employers.</p>
+                <p>From presentations and project reports to videos and certificates, your portfolio makes your achievements tangible. Microcredentials can also be integrated to highlight your successes in education and training.</p>
                 <br>
                 <h4>What is an ePortfolio?</h4>
                 <br>
-                <p>An <strong>ePortfolio</strong> (electronic portfolio) is a <strong>digital collection</strong> that showcases your <strong>skills, knowledge, and experiences</strong>.
-                    While your CV focuses on your education and work history, your ePortfolio goes beyond that, providing <strong>proof and context</strong> for your skills.
-                    It lets you showcase your work samples and <strong>demonstrate your talent</strong> quickly and effectively.
-                    Ultimately, your ePortfolio is a powerful tool to <strong>highlight your qualifications</strong> and set you apart.
-                </p>
-                <p><strong>Remember, different roles may require different types of ePortfolios.</strong>
-                    However, some key elements remain constant.
-                    <strong>Exabis ePortfolio</strong> allows you to <strong>create multiple views</strong> tailored to specific positions, job opportunities, or other purposes.
-                </p>
+                <p> An ePortfolio is more than just a digital resume. It is a personal collection of your work that vividly demonstrates your abilities and experiences. Unlike a traditional CV, it provides real evidence: work samples, reflections, and the context in which you developed your skills.</p>
+                <p>With Exabis ePortfolio, you can create multiple views tailored to specific applications, job opportunities, or presentations. This way, you always highlight what is most relevant for the situation.</p>
                 <br>
-                <h4>How to Build Your ePortfolio</h4>
+                <h4>How do you create your ePortfolio?</h4>
                 <br>
                 <ol>
-                    <li><strong>Gather your work</strong>: Start by reviewing all your projects, presentations, and assignments.</li>
-                    <li><strong>Choose your best work</strong>: Select the pieces that showcase your strongest skills and those that have received positive feedback.</li>
-                    <li><strong>Reflect and describe</strong>: Think about the skills and competencies each piece demonstrates. Write a brief description to provide context.</li>
-                    <li><strong>Build and iterate</strong>: Don\'t be afraid to experiment and refine your ePortfolio as you learn and grow.</li>
+                    <li><strong>Collect:</strong> Gather your work, including assignments, presentations, projects, videos, or similar items.</li>
+                    <li><strong>Select:</strong> Choose your strongest pieces that best demonstrate your skills.</li>
+                    <li><strong>Reflect:</strong> Add short descriptions to explain your competencies and the context in which they were developed.</li>
+                    <li><strong>Build:</strong> Assemble your portfolio step by step and continue to refine it over time.</li>
                 </ol>
-                <p><strong>Exabis ePortfolio</strong> can guide you through each step, making the process of building your ePortfolio smooth and efficient.</p>
+                <p>Exabis ePortfolio makes this process simple, flexible, and efficient. You always stay in control of how you present yourself and your skills, making visible what makes you unique.</p>
 ',
     ],
     'cofigureblock_cvinfo_help' => [
@@ -2884,6 +2917,102 @@ return [
     'block_exaport_used_layout_clean_old' => [
         'Kachel-Layout (Alt - Unterstützung endet mit Version 4.6.7)',
         'Tiles layout (Old - ended of support from v4.6.7)',
+    ],
+    'settings_export_settings_heading' => [
+        'Export-Einstellungen',
+        'Export settings',
+    ],
+    'settings_exaport_mysource' => [
+        'Source ID',
+        'Source ID',
+    ],
+    'settings_exaport_mysource_body' => [
+        'Automatisch generierte ID dieser Exaport Installation. Diese kann nicht geändert werden',
+        'Automatically generated ID of this Exaport installation. This ID can not be changed',
+    ],
+    'settings_exaport_wp_sso_url' => [
+        'Url to WordPress SSO receiver',
+        'Url to WordPress SSO receiver',
+    ],
+    'settings_exaport_wp_sso_url_body' => [
+        'The url to server which is ready to recieve commands from exaport',
+        'The url to server which is ready to recieve commands from exaport',
+    ],
+    'settings_exaport_wp_sso_passphrase' => [
+        'WordPress SSO Passphrase',
+        'WordPress SSO Passphrase',
+    ],
+    'settings_exaport_wp_sso_passphrase_body' => [
+        'The Passphrase to connect with WordPress SSO receiver',
+        'The Passphrase to connect with WordPress SSO receiver',
+    ],
+    'settings_exaport_wp_sso_enabled' => [
+        'Enable WordPress SSO connection',
+        'Enable WordPress SSO connection',
+    ],
+    'settings_exaport_wp_sso_enabled_body' => [
+        'Enable WordPress connection. Options below must be configured',
+        'Enable WordPress connection. Options below must be configured',
+    ],
+    'settings_exaport_wp_sso_error_no_url_configured' => [
+        'First set up the "block_exaport/wp_sso_url" option',
+        'First set up the "block_exaport/wp_sso_url" option',
+    ],
+    'settings_exaport_reload_settings_page' => [
+        'Reload',
+        'Reload',
+    ],
+    'settings_exaport_wp_sso_error_no_passphrase_registered' => [
+        'The passphrase must be registered in the WordPress SSO server.',
+        'The passphrase must be registered in the WordPress SSO server.',
+    ],
+    'settings_exaport_wp_sso_how_to_get_secret' => [
+        'You need to register your "block_exaport/mysource" value into WordPress SSO server and get a secret code<br />Then you need to insert the secret code into field below and get the passphrase',
+        'You need to register your "block_exaport/mysource" value into WordPress SSO server and get a secret code<br />Then you need to insert the secret code into field below and get the passphrase',
+    ],
+    'settings_exaport_wp_sso_url_to_get_secret' => [
+        'Get the secret code',
+        'Get the secret code',
+    ],
+    'settings_exaport_wp_sso_enter_secret_placeholder' => [
+        'Enter the secret code',
+        'Enter the secret code',
+    ],
+    'settings_exaport_wp_sso_request_passphrase_button' => [
+        'Request the passphrase',
+        'Request the passphrase',
+    ],
+    'settings_exaport_wp_sso_passphrase_ok' => [
+        'The passphrase is configured',
+        'The passphrase is configured',
+    ],
+    'settings_exaport_wp_sso_test_passphrase_button' => [
+        'Test',
+        'Test',
+    ],
+    'settings_exaport_wp_sso_remove_passphrase_button' => [
+        'Remove the passphrase',
+        'Remove the passphrase',
+    ],
+    'wp_exported_view' => [
+        'Exportierte Ansicht',
+        'Exported view',
+    ],
+    'wp_exported_view_hidden_in_wp' => [
+        'Exportiert, aber in Wordpress ausgeblendet',
+        'Exported but hidden in your WordPress',
+    ],
+    'wp_exported_view_newer_than_wp' => [
+        'WordPress-Ansicht ist älter als die Moodle-Ansicht',
+        'WordPress view version is older than Moodle version',
+    ],
+    'alwaysnotifywhenshare' => [
+        'Immer benachrichtigen, wenn geteilt wird',
+        'Always notify when sharing',
+    ],
+    'alwaysnotifywhenshare_description' => [
+        'Wenn aktiviert, wird das Kontrollkästchen "Benachrichtige Benutzer" automatisch aktiviert und deaktiviert, wenn das Kontrollkästchen "Teilen" angeklickt wird.',
+        'When enabled, the notify users checkbox will be automatically checked and disabled when the share checkbox is clicked.',
     ],
 ];
 ?>

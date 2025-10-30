@@ -29,7 +29,7 @@ namespace {
     }
 
     function block_exaport_get_user_from_access($access, $epopaccess = false) {
-        global  $DB;
+        global $DB;
 
         $accesspath = explode('/', $access);
         if (count($accesspath) != 2) {
@@ -396,10 +396,113 @@ namespace {
         return $courses;
     }
 
+    // TODO: test
+    function exaport_is_any_notifying_enabled_for_view($view) {
+        global $DB;
+        /*
+         * $shared = g::$DB->record_exists('block_exaportviewshar') ||
+            g::$DB->record_exists('block_exaportviewgroupshar') ||
+            g::$DB->record_exists('block_exaportviewemailshar') ||
+            g::$DB->record_exists('block_exaportcatshar') ||
+            g::$DB->record_exists('block_exaportcatgroupshar');
+         */
+        $shared = $DB->record_exists('block_exaportviewshar', array('viewid' => $view->id, 'notify' => 1)) ||
+            $DB->record_exists('block_exaportviewgroupshar', array('viewid' => $view->id)) || // TODO: add notify to group sharing?
+            ($view->sharedemails && $DB->record_exists('block_exaportviewemailshar', array('viewid' => $view->id))); // TODO: check this in general
+        return $shared;
+    }
+
+    function exaport_notify_single_user($dbviewid, $notifyuserid, $name, $subject, $courseid){
+        // Notify.
+        global $USER, $DB, $CFG;
+        $notificationdata = new \core\message\message();
+        $notificationdata->component = 'block_exaport';
+        $notificationdata->name = $name;
+        $notificationdata->userfrom = $USER;
+        $notificationdata->userto = $DB->get_record('user', array('id' => $notifyuserid));
+        $notificationdata->subject = $subject;
+        $url = $CFG->wwwroot . '/blocks/exaport/shared_view.php?courseid=' . $courseid . '&access=id/' . $USER->id . '-' . $dbviewid;
+        $notificationdata->fullmessage = $url;
+        // $notificationdata->fullmessage = $CFG->wwwroot . '/blocks/exaport/shared_view.php?courseid=' . $courseid . '&access=id/' . $USER->id . '-' . $dbviewid;
+        $notificationdata->fullmessageformat = FORMAT_HTML;
+        $notificationdata->fullmessagehtml = '<a href="' . $url . '">' . $url . '</a>';;
+        $notificationdata->smallmessage = '';
+        $notificationdata->notification = 1;
+        message_send($notificationdata);
+    }
+    function exaport_send_notifications($dbview, $courseid, $update = true) {
+        // Notify shared users.
+        global $USER, $DB, $CFG;
+         //if courseid is null, get it from $COURSE
+         if ($courseid == null) {
+             global $COURSE;
+             $courseid = $COURSE->id;
+         }
+         // Prepare placeholders for subject strings requiring {$a->sendername} and {$a->title}.
+         $a = (object)[
+             'sendername' => fullname($USER),
+             'title' => $dbview->name,
+         ];
+         $subject = $update ? get_string('i_updated', 'block_exaport', $a) : get_string('i_shared', 'block_exaport', $a);
+         $name = $update ? 'viewupdated' : 'sharing';
+
+        $sharedusers = exaport_get_view_shared_users($dbview->id);
+        foreach ($sharedusers as $userid => $shareinfo) {
+            if (!empty($shareinfo->notify)) {
+                exaport_notify_single_user($dbview->id, $userid, $name, $subject, $courseid);
+            }
+        }
+
+        // Notify users in shared groups.
+        $sharedgroups = exaport_get_view_shared_groups($dbview->id);
+        if (!empty($sharedgroups)) {
+            // Get all cohort members for each shared group
+            foreach ($sharedgroups as $groupid) {
+                $cohortmembers = $DB->get_records('cohort_members', array('cohortid' => $groupid));
+                foreach ($cohortmembers as $member) {
+                    // Skip if user is the owner of the view
+                    if ($member->userid == $USER->id) {
+                        continue;
+                    }
+
+                    // Check if this user already got a notification (might be directly shared too)
+                    if (isset($sharedusers[$member->userid]) && !empty($sharedusers[$member->userid]->notify)) {
+                        continue; // Already notified
+                    }
+
+                    $notificationdata = new \core\message\message();
+                    $notificationdata->component = 'block_exaport';
+                    $notificationdata->name = $name;
+                    $notificationdata->userfrom = $USER;
+                    $notificationdata->userto = $DB->get_record('user', array('id' => $member->userid));
+                    $notificationdata->subject = $subject;
+                    $notificationdata->fullmessage = $CFG->wwwroot . '/blocks/exaport/shared_view.php?courseid=' . $courseid . '&access=id/' . $USER->id . '-' . $dbview->id;
+                    $notificationdata->fullmessageformat = FORMAT_PLAIN;
+                    $notificationdata->fullmessagehtml = '';
+                    $notificationdata->smallmessage = '';
+                    $notificationdata->notification = 1;
+                    message_send($notificationdata);
+                }
+            }
+        }
+
+        // Notify shared emails.
+        // TODO: test if this works... does it do what we want?
+        $sharedemails = exaport_get_view_shared_emails($dbview->id);
+        if ($sharedemails && count($sharedemails) > 0) {
+            $oldemails = []; // No previous state, just send to all.
+            $newemails = array_values($sharedemails);
+            $hashesforemails = $DB->get_records_menu('block_exaportviewemailshar', array('viewid' => $dbview->id), '', 'email, hash');
+            block_exaport_emailaccess_sendemails($dbview, $oldemails, $newemails, $hashesforemails, true);
+        }
+    }
+
     function exaport_get_view_shared_users($viewid) {
         global $DB;
 
-        $sharedusers = $DB->get_records_menu('block_exaportviewshar', array("viewid" => $viewid), null, 'userid, userid AS tmp');
+        // $sharedusers = $DB->get_records_menu('block_exaportviewshar', array("viewid" => $viewid), null, 'userid, userid AS tmp');
+        $sharedusers = $DB->get_records('block_exaportviewshar', array('viewid' => $viewid), null, 'userid, notify'); // the first field "userid" will be used as key, which is important!
+        // TODO: check if for all usages it works still
 
         return $sharedusers;
     }
@@ -464,9 +567,11 @@ namespace {
             foreach ($course->users as $user) {
                 if (isset($sharedusers[$user->id])) {
                     $user->shared_to = true;
+                    $user->notify_user = (bool)$sharedusers[$user->id]->notify;
                     unset($sharedusers[$user->id]);
                 } else {
                     $user->shared_to = false;
+                    $user->notify_user = false;
                 }
             }
         }
